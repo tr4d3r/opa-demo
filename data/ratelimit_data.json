@@ -1,0 +1,30 @@
+{
+  "rate_limits": {
+    "free": {
+      "requests_per_minute": 10
+    },
+    "premium": {
+      "requests_per_minute": 100
+    },
+    "enterprise": {
+      "requests_per_minute": 1000
+    }
+  },
+  "requests": [
+    {
+      "user_id": "user123",
+      "timestamp": 1640995200,
+      "endpoint": "/api/data"
+    },
+    {
+      "user_id": "user123",
+      "timestamp": 1640995230,
+      "endpoint": "/api/users"
+    },
+    {
+      "user_id": "user456",
+      "timestamp": 1640995240,
+      "endpoint": "/api/data"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Ignore build artifacts
+*.log
+*.tmp
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test results
+test-results.json
+test-results.xml
+validation-report.xml
+docker-test.xml
+
+# Docker
+.dockerignore
+
+# CI/CD artifacts
+docs/*.md
+
+# OS files
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+
+# Coverage files
+coverage/
+*.coverage
+
+# Temporary directories
+tmp/
+temp/

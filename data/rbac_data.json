@@ -1,0 +1,34 @@
+{
+  "users": {
+    "alice": {
+      "roles": ["developer", "user"],
+      "department": "engineering"
+    },
+    "bob": {
+      "roles": ["admin", "user"],
+      "department": "security"
+    },
+    "charlie": {
+      "roles": ["user"],
+      "department": "marketing"
+    },
+    "david": {
+      "roles": ["manager", "user"],
+      "department": "engineering"
+    }
+  },
+  "roles": {
+    "admin": {
+      "permissions": ["read", "write", "delete", "admin"]
+    },
+    "developer": {
+      "permissions": ["read", "write"]
+    },
+    "manager": {
+      "permissions": ["read", "write", "approve"]
+    },
+    "user": {
+      "permissions": ["read"]
+    }
+  }
+}

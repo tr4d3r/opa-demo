@@ -1,0 +1,18 @@
+{
+  "user_id": "user123",
+  "user_location": "EU",
+  "request_type": "read",
+  "current_time": 1640995200,
+  "data": {
+    "type": "personal_data",
+    "subject_id": "user123",
+    "created_timestamp": 1609459200,
+    "email": "user@example.com",
+    "name": "John Doe"
+  },
+  "consent": {
+    "given": true,
+    "timestamp": 1630454400,
+    "purposes": ["data_processing", "analytics"]
+  }
+}

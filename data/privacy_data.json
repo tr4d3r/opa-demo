@@ -1,0 +1,23 @@
+{
+  "retention_policies": {
+    "personal_data": {
+      "max_days": 365
+    },
+    "transaction_data": {
+      "max_days": 2555
+    },
+    "log_data": {
+      "max_days": 90
+    }
+  },
+  "restricted_data_types": ["sensitive_personal", "financial"],
+  "allowed_regions": {
+    "sensitive_personal": ["EU", "US"],
+    "financial": ["US"]
+  },
+  "subject_rights": {
+    "EU": ["erasure", "portability", "rectification"],
+    "US": ["erasure", "portability"],
+    "APAC": ["portability"]
+  }
+}

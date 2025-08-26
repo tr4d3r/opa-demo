@@ -1,0 +1,147 @@
+stages:
+  - validate
+  - test
+  - security
+  - build
+
+variables:
+  OPA_VERSION: "latest"
+
+# Cache for OPA binary
+cache:
+  key: opa-cache
+  paths:
+    - opa
+
+before_script:
+  - |
+    # Install OPA if not cached
+    if [ ! -f opa ]; then
+      curl -L -o opa https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
+      chmod +x opa
+    fi
+  - export PATH=$PWD:$PATH
+
+validate-policies:
+  stage: validate
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+    - |
+      # Install OPA
+      curl -L -o opa https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
+      chmod +x opa
+      export PATH=$PWD:$PATH
+  script:
+    - echo "Validating policy syntax..."
+    - |
+      for policy in policies/*.rego; do
+        echo "Validating $policy"
+        ./opa parse "$policy"
+      done
+    - echo "Checking policy formatting..."
+    - ./opa fmt --list policies/
+    - ./opa fmt --diff policies/
+  artifacts:
+    reports:
+      junit: validation-report.xml
+    when: always
+
+test-policies:
+  stage: test
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+    - |
+      # Install OPA
+      curl -L -o opa https://openpolicyagent.org/downloads/latest/opa_linux_amd64_static
+      chmod +x opa
+      export PATH=$PWD:$PATH
+  script:
+    - echo "Running OPA tests..."
+    - ./opa test policies/ tests/ -v --format=json > test-results.json
+    - cat test-results.json
+    - echo "Running policy evaluation examples..."
+    - |
+      # RBAC Policy Test
+      echo "Testing RBAC policy..."
+      ./opa eval -d policies/rbac.rego -d data/rbac_data.json -i examples/rbac_input.json "data.rbac.allow"
+      
+      # Kubernetes Security Policy Test  
+      echo "Testing Kubernetes security policy..."
+      ./opa eval -d policies/kubernetes_security.rego -i examples/k8s_pod_input.json "data.kubernetes.security.violations"
+      
+      # API Rate Limit Policy Test
+      echo "Testing API rate limit policy..."
+      ./opa eval -d policies/api_ratelimit.rego -d data/ratelimit_data.json -i examples/ratelimit_input.json "data.api.ratelimit.allow"
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths:
+      - test-results.json
+    when: always
+
+security-scan:
+  stage: security
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl grep
+  script:
+    - echo "Running security validation on policies..."
+    - |
+      # Check for hardcoded secrets or sensitive data
+      echo "Checking for potential security issues..."
+      if grep -r "password\|secret\|key\|token" policies/; then
+        echo "WARNING: Potential hardcoded secrets found!"
+        exit 1
+      else
+        echo "No hardcoded secrets found"
+      fi
+    - |
+      # Validate that policies have proper error handling
+      for policy in policies/*.rego; do
+        if ! grep -q "violations\|errors\|deny" "$policy"; then
+          echo "Warning: $policy may lack proper error handling"
+        fi
+      done
+    - echo "Running compliance checks..."
+    - chmod +x scripts/compliance_check.sh
+    - ./scripts/compliance_check.sh
+  allow_failure: false
+
+build-docker:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker info
+  script:
+    - echo "Building Docker image..."
+    - docker build -t opa-demo:$CI_COMMIT_SHA .
+    - docker build -t opa-demo:latest .
+    - echo "Testing Docker image..."
+    - docker run --rm opa-demo:latest opa test /policies /tests -v
+  artifacts:
+    reports:
+      junit: docker-test.xml
+  only:
+    - main
+    - develop
+
+# Deploy to GitLab Registry (optional)
+push-to-registry:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+    - docker build -t $CI_REGISTRY_IMAGE:latest .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker push $CI_REGISTRY_IMAGE:latest
+  only:
+    - main
+  when: manual
